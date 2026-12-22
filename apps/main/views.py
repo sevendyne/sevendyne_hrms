@@ -589,7 +589,7 @@ def companies(request):
 @user_passes_test(has_hrms_permission, redirect_field_name=None)
 @company_required
 def edit_company(request, pk):
-    instance = get_object_or_404(Company.objects.filter(pk=pk, is_deleted=False))
+    instance = get_object_or_404(Company.objects.filter(pk=pk, is_deleted=False, companyaccess__user=request.user, companyaccess__is_accepted=True).distinct())
     query = request.GET.get("q")
     if query:
         instances = instances.filter(Q(name__icontains=query))
@@ -632,7 +632,7 @@ def edit_company(request, pk):
 @user_passes_test(has_hrms_permission, redirect_field_name=None)
 @company_required
 def company(request, pk):
-    instance = get_object_or_404(Company.objects.filter(pk=pk,is_deleted=False))
+    instance = get_object_or_404(Company.objects.filter(pk=pk, is_deleted=False, companyaccess__user=request.user, companyaccess__is_accepted=True).distinct())
     context = {
         'instance': instance,
         'title': 'Company'
