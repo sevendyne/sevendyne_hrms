@@ -10,17 +10,17 @@ LEAVE_STATUS = (
     ('Rejected',"Rejected")    
 )
 
-ATTENDANCE_CHOICES = {
-    ('present', 'Present'),
+ATTENDANCE_CHOICES = [
     ('absent', 'Absent'),
+    ('present', 'Present'),
     ('half-day','Half')
-}
+]
 
-GENDER_CHOICES = {
-    ('Male', 'Male'),
+GENDER_CHOICES = [
+    ('Other','Other'),
     ('Female', 'Female'),
-    ('Other','Other')
-}
+    ('Male', 'Male')
+]
 
 
 class Department(BaseModel):

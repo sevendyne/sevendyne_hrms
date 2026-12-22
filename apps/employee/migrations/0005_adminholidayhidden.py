@@ -13,7 +13,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ('main', '0001_initial'),
-        ('employee', '0003_alter_attendanceregister_status_and_more'),
+        ('employee', '0004_alter_attendanceregister_status'),
     ]
 
     operations = [
