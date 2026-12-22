@@ -239,5 +239,20 @@ check("P12 GET hide_admin_holiday refused (405) and records nothing",
       r_get.status_code == 405 and not AdminHolidayHidden.objects.filter(company=alpha, admin_holiday=holiday).exists(),
       f"status={r_get.status_code}")
 
+# ---- company pages, bad ids, logo: follow-up checks ----
+r = client_for("alpha_client").get(url("edit_company", pk=str(alpha.pk)) + "?q=x")
+check("P12b alpha client edit_company ?q= renders (was a 500)", r.status_code == 200, f"status={r.status_code}")
+r = client_for("alpha_client").get(url("edit_company", pk="not-a-uuid"))
+check("P12c edit_company with non-UUID pk is 404 (was a 500)", r.status_code == 404, f"status={r.status_code}")
+r = client_for("alpha_client").get(url("company", pk="not-a-uuid"))
+check("P12d company page with non-UUID pk is 404 (was a 500)", r.status_code == 404, f"status={r.status_code}")
+logo_name = Company.objects.filter(pk=alpha.pk).values_list("logo", flat=True).first()
+Company.objects.filter(pk=alpha.pk).update(logo="")
+try:
+    r = client_for("alpha_employee").get(url("generate_employee_payslip_pdf") + f"?pk={alpha_sal.pk}")
+finally:
+    Company.objects.filter(pk=alpha.pk).update(logo=logo_name)
+check("P12e owner payslip PDF renders for a company with no logo (was a 500)", r.status_code == 200 and r.get("Content-Type") == "application/pdf", f"status={r.status_code} type={r.get('Content-Type')}")
+
 passed = sum(1 for _, ok in results if ok)
 print(f"SUMMARY | {passed}/{len(results)} passed")
