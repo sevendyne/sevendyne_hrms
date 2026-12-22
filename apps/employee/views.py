@@ -12,6 +12,7 @@ from apps.main.decorators import company_required
 from django.template.loader import render_to_string
 from django.contrib.auth.hashers import make_password
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required, user_passes_test
 from apps.main.functions import generate_form_errors, get_a_id, get_auto_id, get_current_company, has_admin_dashboard_permission, has_employee_dashboard_permission, has_hrms_permission
 from apps.employee.forms import AdminHolidayForm, AttendanceDateForm, AttendanceRegisterForm, DepartmentForm, DesignationForm, EmployeeForm, EmployeeProfileForm, HolidayForm, LeaveForm, LeaveTypeForm
@@ -706,12 +707,13 @@ def employee(request, pk):
     return render(request, 'employee/employee-profile.html', context)
 
 
+@require_POST
 @login_required
 @user_passes_test(has_hrms_permission, redirect_field_name=None)
 @company_required
 def delete_employee(request,pk):
     current_company = get_current_company(request)
-    instance = get_object_or_404(Employee.objects.filter(pk=pk,is_deleted=False))        
+    instance = get_object_or_404(Employee.objects.filter(pk=pk, company=current_company, is_deleted=False))        
     if (Leave.objects.filter(employee=instance)).exists():
         is_ok = False
     elif (AttendanceRegister.objects.filter(employee=instance)).exists():
@@ -723,7 +725,7 @@ def delete_employee(request,pk):
     else:
         is_ok = True
     if is_ok == True:
-        Employee.objects.filter(pk=pk).update(is_deleted=True,company=current_company,firstname=instance.firstname + "_deleted_" + str(instance.auto_id))
+        Employee.objects.filter(pk=pk, company=current_company).update(is_deleted=True,firstname=instance.firstname + "_deleted_" + str(instance.auto_id))
         response_data = {
             "status" : "true",        
             "title" : "Successfully Deleted",
