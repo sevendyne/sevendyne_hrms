@@ -203,13 +203,23 @@ class AttendanceRegisterForm(forms.ModelForm):
             
         }
     def __init__(self, *args, **kwargs):
-        current_company = kwargs.pop('current_company', None)
-        super(AttendanceRegisterForm, self).__init__(*args, **kwargs)        
-        if current_company:
-            # Filter employee by current company
-            self.fields['employee'].queryset = Employee.objects.filter(company=current_company, is_deleted=False)            
+        self.current_company = kwargs.pop('current_company', None)
+        super(AttendanceRegisterForm, self).__init__(*args, **kwargs)
 
-class AttendanceDateForm(forms.ModelForm): 
+    def clean_employee_pk(self):
+        # employee_pk is a plain text field, so check it against the current company here.
+        # A pk from another company (or a non-number) is a validation error, not a 500.
+        value = self.cleaned_data.get('employee_pk')
+        if not self.current_company:
+            raise forms.ValidationError("Select a valid employee.")
+        try:
+            employee = Employee.objects.get(pk=value, company=self.current_company, is_deleted=False)
+        except (TypeError, ValueError, forms.ValidationError, Employee.DoesNotExist):
+            # Employee pks are UUIDs; a malformed value raises ValidationError from the lookup.
+            raise forms.ValidationError("Select a valid employee.")
+        return employee.pk
+
+class AttendanceDateForm(forms.ModelForm):
     an_fn_CHOICES = (                
         ('FN', 'Forenoon'), 
         ('AN', 'Afternoon'),

@@ -1256,7 +1256,7 @@ def create_attendance_register(request):
     AttendanceRegisterFormSet = formset_factory(AttendanceRegisterForm, extra=0)  
     if request.method == 'POST':     
         date_form = AttendanceDateForm(request.POST)               
-        attendanceregister_formset = AttendanceRegisterFormSet(request.POST,prefix='attendanceregister_formset', current_company=company)   
+        attendanceregister_formset = AttendanceRegisterFormSet(request.POST,prefix='attendanceregister_formset', form_kwargs={'current_company': company})   
         if attendanceregister_formset.is_valid() and date_form.is_valid(): 
             date = date_form.cleaned_data['date']
             an_fn = date_form.cleaned_data['an_fn']
@@ -1312,7 +1312,7 @@ def create_attendance_register(request):
                 'employee_pk' : s.pk, 
             }
             initial_dict.append(init_dict) 
-        attendanceregister_formset = AttendanceRegisterFormSet(prefix='attendanceregister_formset',initial=initial_dict, current_company=company)
+        attendanceregister_formset = AttendanceRegisterFormSet(prefix='attendanceregister_formset',initial=initial_dict, form_kwargs={'current_company': company})
         
         context = {
             "title": "Take Attendance",
@@ -1431,7 +1431,7 @@ def edit_attendance_register(request, pk):
         is_class = False
     if request.method == 'POST':     
         date_form = AttendanceDateForm(request.POST)               
-        attendanceregister_formset = AttendanceRegisterFormSet(request.POST,prefix='attendanceregister_formset', current_company=company)   
+        attendanceregister_formset = AttendanceRegisterFormSet(request.POST,prefix='attendanceregister_formset', form_kwargs={'current_company': company})   
 
         if attendanceregister_formset.is_valid() and date_form.is_valid(): 
 
@@ -1485,11 +1485,11 @@ def edit_attendance_register(request, pk):
         initial_dict = []
         for s in employees:
             init_dict={
-                'employee_name':s.f_name,           
+                'employee_name':s.get_full_name,
                 'employee_pk' : s.pk, 
             }
             initial_dict.append(init_dict) 
-        attendanceregister_formset = AttendanceRegisterFormSet(prefix='attendanceregister_formset',initial=initial_dict, current_company=company)        
+        attendanceregister_formset = AttendanceRegisterFormSet(prefix='attendanceregister_formset',initial=initial_dict, form_kwargs={'current_company': company})        
         context = {
             "title": "Edit Attendance Register",
             "attendanceregister_formset": attendanceregister_formset,

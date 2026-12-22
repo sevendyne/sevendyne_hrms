@@ -16,6 +16,7 @@ from django.core.paginator import Paginator
 from apps.candidate.models import Candidate
 from apps.employee.models import Department
 from django.http import HttpResponse
+from django.views.decorators.http import require_POST
 from django.conf import settings
 
 
@@ -391,9 +392,13 @@ def candidate_job(request,pk):
 @login_required
 @user_passes_test(has_hrms_permission, redirect_field_name=None)
 @company_required
+@require_POST
 def delete_candidate_job(request,pk):
-    instance = get_object_or_404(CandidateJob.objects.filter(pk=pk,is_deleted=False))    
-    CandidateJob.objects.filter(pk=pk).update(is_deleted=True,job_title=instance.job_title + "_deleted_" + str(instance.auto_id))
+    # Scoped to the current company: the old lookup had no company filter, so a client of one
+    # company could reach another company's offer. The suffix uses pk, because CandidateJob has no auto_id.
+    current_company = get_current_company(request)
+    instance = get_object_or_404(CandidateJob.objects.filter(pk=pk,company=current_company,is_deleted=False))
+    CandidateJob.objects.filter(pk=pk,company=current_company).update(is_deleted=True,job_title=instance.job_title + "_deleted_" + str(instance.pk))
     response_data = {
         "status" : "true",        
         "title" : "Successfully Deleted",
