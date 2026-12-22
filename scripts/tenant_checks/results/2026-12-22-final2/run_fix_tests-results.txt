@@ -1,0 +1,37 @@
+PASS | N0 anonymous get_last_payslip(alpha) denied | status=302
+PASS | N1 outsider get_last_payslip(alpha) denied | status=302
+PASS | N2 beta client get_last_payslip(alpha) denied | status=404
+PASS | N3 beta client print_employee_payslip(alpha) denied | status=302
+PASS | N4 beta client edit_company GET(alpha) denied | status=404
+PASS | N5 beta client edit_company POST(alpha) denied, name unchanged | status=404 name='Synthetic Tenant Alpha'
+PASS | N6 beta client delete_employee POST(alpha spare) denied, row stays alpha | status=404 company_ok=True deleted=False
+PASS | N6b delete_employee GET refused (POST only) | status=405
+PASS | N7 beta hides holiday; alpha still sees it (per-company) | alpha_sees=True global_is_hide=False
+PASS | N8 anonymous sign-up is not granted hrms_clients | user_created=True groups=[]
+PASS | N9 outsider sign-up with existing username rejected, no hrms_clients | status=200 groups=[]
+PASS | N10 outsider edit_company(alpha) denied | status=302
+PASS | N11 outsider after create_company still denied on alpha | create_status=302 edit_alpha=302
+PASS | P0 alpha client get_last_payslip(own) works | status=200
+PASS | P1 alpha client edit_company GET(own) works | status=200
+PASS | P2 alpha client edit_company POST(own) works | status=200 name='Alpha renamed (fix test)'
+PASS | P3 employee prints own payslip | status=200
+PASS | P4 employee cannot print another employee's payslip | status=404
+PASS | P5 alpha client deletes own spare employee | status=200 deleted=True
+PASS | P6 real login view: enabled client is logged in | status=302 location=/hrms/dashboard/
+PASS | P7 enabling a client grants hrms_clients | before=[] after=['hrms_clients']
+PASS | P7b enabled probe can log in | status=302
+PASS | P8 beta's holiday list excludes the holiday it hid | beta_sees=False
+PASS | P8b hidden record is per company | 
+PASS | N12 admin create does not grant hrms_clients before enable | status=200 user=True groups=[]
+PASS | N13 admin create on an existing username refused: no client record, no group | status=200 client_created=False groups=[]
+PASS | P9 disabling a client removes hrms_clients and HRMS permission | before=True after=False groups=[]
+PASS | P10 migration removes hrms_clients from pending clients only | pending=[] enabled=['hrms_clients'] alpha=['hrms_clients']
+PASS | P11 A hides holiday for A: A's list excludes it, B's list still shows it | hide=200 A_has=False B_has=True
+PASS | P11b shared AdminHoliday row unchanged by A's hide | 
+PASS | P11c HRMS client page still shows the Hide link for other holidays | link_present=True
+PASS | P12 GET hide_admin_holiday refused (405) and records nothing | status=405
+PASS | P12b alpha client edit_company ?q= renders (was a 500) | status=200
+PASS | P12c edit_company with non-UUID pk is 404 (was a 500) | status=404
+PASS | P12d company page with non-UUID pk is 404 (was a 500) | status=404
+PASS | P12e owner payslip PDF renders for a company with no logo (was a 500) | status=200 type=application/pdf
+SUMMARY | 36/36 passed

@@ -1,0 +1,20 @@
+RESULT | T0 anonymous get_last_payslip(alpha) | status=302 | location=/app/login/?next=/app/payroll/get_last_payslip%3Femployee_id%3Df47d2115-eff0-43b6-8722-9dd4434c0599 | net_salary_match=False | bytes=0
+RESULT | T1 outsider get_last_payslip(alpha) | status=302 | location=/app/login/ | net_salary_match=False | bytes=0
+RESULT | T2 beta_client get_last_payslip(alpha) | status=404 | location= | net_salary_match=False | bytes=55
+RESULT | T3 beta_client print_employee_payslip(alpha salary) | status=302 | location=/app/login/ | amount_match=False | bytes=0
+RESULT | T4 beta_client edit_company GET(alpha) | status=404 | location= |  | bytes=6887
+RESULT | T5 beta_client edit_company POST(alpha) | status=404 | location= | alpha_name_now='Synthetic Tenant Alpha' body='<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta http-equiv="content-type" content="text/html; charset=utf-8">\n  <title>Page not found at /company/edit/0523102c-' | bytes=6888
+RESULT | T6 beta_client delete_employee POST(alpha spare) | status=404 | location= | is_deleted=False company_now=alpha | bytes=13921
+RESULT | T7 beta_client hide_admin_holiday POST | status=200 | location= | is_hide=False | bytes=156
+RESULT | T8 anonymous register(new username) | status=500 | location= | user_created=True groups=[] | bytes=259572
+RESULT | T9 outsider register(own existing username) | status=200 | location= | groups_now=[] | bytes=24256
+RESULT | T10 outsider(hrms_clients, no CompanyAccess) edit_company GET(alpha) | status=302 | location=/app/login/ |  | bytes=0
+RESULT | T11 outsider create_company POST | status=302 | location=/app/login/ | accepted_access_rows=0 | bytes=0
+RESULT | T11b outsider after create_company edit_company GET(alpha) | status=302 | location=/app/login/ |  | bytes=0
+RESULT | T12 beta_client company GET(alpha) | status=404 | location= |  | bytes=7057
+RESULT | T12b anonymous company GET(alpha) | status=302 | location=/app/login/?next=/company/0523102c-9ada-45d4-97c8-2cca5588cd76/ |  | bytes=0
+RESULT | T12c alpha_client company GET(alpha) owner | status=200 | location= |  | bytes=42088
+RESULT | T13 alpha_employee payslip PDF GET(own) | status=200 | location= | content_type=application/pdf | bytes=3024
+RESULT | T13b beta_employee payslip PDF GET(alpha salary) | status=404 | location= |  | bytes=15285
+RESULT | T13c anonymous payslip PDF GET(alpha salary) | status=302 | location=/app/login/?next=/app/payroll/employee/payslip/pdf/%3Fpk%3D917ce3e8-f5d3-47aa-b26e-c9ec854b97ec |  | bytes=0
+RESULT | T13d beta_client payslip PDF GET(alpha salary) | status=302 | location=/app/login/ |  | bytes=0
