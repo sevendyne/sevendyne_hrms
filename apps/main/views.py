@@ -11,7 +11,8 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.db.models.functions import ExtractMonth, ExtractYear
 from django.contrib.auth.models import Group
 from django.core.paginator import Paginator
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
+from django.core.exceptions import ValidationError
 from django.db.models import Count
 from django.db.models import Sum
 from django.db.models import Q
@@ -585,14 +586,19 @@ def companies(request):
     return render(request, "settings/companies.html", context)
 
 
+def _accessible_company_or_404(request, pk):
+    # pk is any string from the URL. A non-UUID value raises ValidationError in the lookup, which was a 500; it is a 404 now.
+    try:
+        return get_object_or_404(Company.objects.filter(pk=pk, is_deleted=False, companyaccess__user=request.user, companyaccess__is_accepted=True).distinct())
+    except ValidationError:
+        raise Http404
+
+
 @login_required
 @user_passes_test(has_hrms_permission, redirect_field_name=None)
 @company_required
 def edit_company(request, pk):
-    instance = get_object_or_404(Company.objects.filter(pk=pk, is_deleted=False, companyaccess__user=request.user, companyaccess__is_accepted=True).distinct())
-    query = request.GET.get("q")
-    if query:
-        instances = instances.filter(Q(name__icontains=query))
+    instance = _accessible_company_or_404(request, pk)
     if request.method == "POST":
         form = CompanyForm(request.POST, request.FILES, instance=instance)
         if form.is_valid():
@@ -632,7 +638,7 @@ def edit_company(request, pk):
 @user_passes_test(has_hrms_permission, redirect_field_name=None)
 @company_required
 def company(request, pk):
-    instance = get_object_or_404(Company.objects.filter(pk=pk, is_deleted=False, companyaccess__user=request.user, companyaccess__is_accepted=True).distinct())
+    instance = _accessible_company_or_404(request, pk)
     context = {
         'instance': instance,
         'title': 'Company'
