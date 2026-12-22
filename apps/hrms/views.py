@@ -29,18 +29,10 @@ def create_hrms_client(request):
             email = form.cleaned_data['email']
             username = form.cleaned_data['username']
             password = form.cleaned_data['password']  
-            if not HrmsClient.objects.filter(username=username,is_deleted=False).exists():
-                existing_user = User.objects.filter(username=username).first()
-                if existing_user:
-                    user.groups.add(hrms_clients_group)
-                    hashed_password = make_password(password)
-                    user.save()
+            if not HrmsClient.objects.filter(username=username,is_deleted=False).exists() and not User.objects.filter(username=username).exists():
+                # The hrms_clients group is granted when an admin enables the client (HrmsClient.save), not here.
                 hashed_password = make_password(password)
-                user, created = User.objects.get_or_create(username=username, defaults={'password': hashed_password, 'email': email, 'first_name': first_name, 'last_name': last_name})
-                if created:
-                    hrms_clients_group, created = Group.objects.get_or_create(name='hrms_clients')
-                    user.groups.add(hrms_clients_group)
-                    user.save()
+                user = User.objects.create(username=username, password=hashed_password, email=email, first_name=first_name, last_name=last_name)
                 HrmsClient(  
                     user = user,                  
                     first_name = first_name,

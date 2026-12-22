@@ -45,6 +45,11 @@ class HrmsClient(models.Model):
                 self.send_credentials_email()
                 group, _created = Group.objects.get_or_create(name='hrms_clients')
                 self.user.groups.add(group)
+            if old_instance.is_enabled == True and self.is_enabled == False:
+                # Disabling removes HRMS access; the group is granted again only when enabled.
+                group = Group.objects.filter(name='hrms_clients').first()
+                if group:
+                    self.user.groups.remove(group)
         elif self.is_enabled:
             # If the instance is new and is_enabled is True
             self.send_credentials_email()
