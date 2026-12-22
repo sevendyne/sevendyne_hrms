@@ -34,6 +34,11 @@ from apps.payroll.forms import PayrollItemForm, SalaryForm, SalarySettingForm
 from apps.employee.models import AttendanceRegister, Employee, Holiday
 
 
+def _company_logo_url(request, company):
+    # A company without a logo file has no URL; building one raised ValueError and a 500 for the whole PDF.
+    return request.build_absolute_uri(company.logo.url) if company.logo else ''
+
+
 @login_required
 @user_passes_test(has_hrms_permission, redirect_field_name=None)
 @company_required
@@ -787,7 +792,7 @@ def generate_payslip_pdf(request, pk=None):
     currency_symbol = current_company.country.currency_symbol
     instance = get_object_or_404(Salary, pk=pk, company=current_company, is_deleted=False)
     employee = instance.employee       
-    absolute_logo_url = request.build_absolute_uri(instance.company.logo.url) 
+    absolute_logo_url = _company_logo_url(request, instance.company) 
     # Get the month from the date field of the Salary model
     salary_month = instance.date.strftime('%B %Y')
     dynamic_fields =  SalaryDynamicField.objects.filter(company=current_company,employee=employee,is_deleted=False)
@@ -836,7 +841,7 @@ def generate_email_payslip_pdf(request, pk):
     currency_symbol = current_company.country.currency_symbol
     # Get the month from the date field of the Salary model
     salary_month = instance.date.strftime('%B %Y')         
-    absolute_logo_url = request.build_absolute_uri(instance.company.logo.url) 
+    absolute_logo_url = _company_logo_url(request, instance.company) 
     dynamic_fields =  SalaryDynamicField.objects.filter(company=current_company,employee=employee,is_deleted=False)
     # Filter SalaryDynamicField objects for the current Salary instance, separated by category
     additions_fields = SalaryDynamicField.objects.filter(company=current_company,employee=employee, salary=instance, category='Additions')
@@ -883,7 +888,7 @@ def generate_employee_payslip_pdf(request, pk=None):
     current_company = instance.company 
     currency=current_company.country.currency
     currency_symbol = current_company.country.currency_symbol
-    absolute_logo_url = request.build_absolute_uri(instance.company.logo.url) 
+    absolute_logo_url = _company_logo_url(request, instance.company) 
     # Get the month from the date field of the Salary model
     salary_month = instance.date.strftime('%B %Y')
     dynamic_fields =  SalaryDynamicField.objects.filter(company=current_company,employee=employee,is_deleted=False)
@@ -1015,7 +1020,7 @@ def email_payslip(request, pk=None):
             salary=salary,
             category='Deductions'
         )
-        absolute_logo_url = request.build_absolute_uri(current_company.logo.url) 
+        absolute_logo_url = _company_logo_url(request, current_company) 
         # Calculate total of additions and deductions
         total_additions = additions_fields.aggregate(Sum('field_value'))['field_value__sum'] or Decimal('0.00')
         total_deductions = deductions_fields.aggregate(Sum('field_value'))['field_value__sum'] or Decimal('0.00')
