@@ -63,14 +63,9 @@ def register(request):
 
         hashed_password = make_password(password)
 
-        if not HrmsClient.objects.filter(username=username).exists():
-            user, created = User.objects.get_or_create(username=username, defaults={'password': hashed_password, 'email': email, 'first_name': first_name, 'last_name': last_name})
-            hrms_clients_group, created = Group.objects.get_or_create(name='hrms_clients')
+        if not (User.objects.filter(username=username).exists() or HrmsClient.objects.filter(username=username).exists()):
+            user = User.objects.create(username=username, password=hashed_password, email=email, first_name=first_name, last_name=last_name)
 
-            # Add the user to the 'hrms_clients' group
-            user.groups.add(hrms_clients_group)
-            user.save()
-            
             hrms_client = HrmsClient.objects.create(  
                 user = user,                  
                 first_name = first_name,

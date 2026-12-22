@@ -3,7 +3,7 @@ from django.utils.html import strip_tags
 from django.template.loader import render_to_string
 from django.db import models
 from django.conf import settings
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User, Group
 from django.utils.translation import gettext_lazy as _
 
 
@@ -43,9 +43,13 @@ class HrmsClient(models.Model):
             if old_instance.is_enabled == False and self.is_enabled == True:
                 # Send email
                 self.send_credentials_email()
+                group, _created = Group.objects.get_or_create(name='hrms_clients')
+                self.user.groups.add(group)
         elif self.is_enabled:
             # If the instance is new and is_enabled is True
             self.send_credentials_email()
+            group, _created = Group.objects.get_or_create(name='hrms_clients')
+            self.user.groups.add(group)
 
         super(HrmsClient, self).save(*args, **kwargs)
 
