@@ -25,6 +25,7 @@ from django.core.paginator import Paginator
 from django.db.models import Sum, Q
 from django.conf import settings
 from django.utils import timezone
+from django.core.exceptions import ValidationError
 
 from apps.main.decorators import company_required
 from apps.main.functions import generate_form_errors, get_a_id, get_auto_id, get_current_company, has_employee_dashboard_permission, has_hrms_permission
@@ -33,12 +34,21 @@ from apps.payroll.forms import PayrollItemForm, SalaryForm, SalarySettingForm
 from apps.employee.models import AttendanceRegister, Employee, Holiday
 
 
+@login_required
+@user_passes_test(has_hrms_permission, redirect_field_name=None)
+@company_required
 def get_last_payslip(request):
     if request.method == 'GET' and 'employee_id' in request.GET:
         employee_id = request.GET.get('employee_id')
+        current_company = get_current_company(request)
+        if current_company is None:
+            return JsonResponse({'error': 'No payslip found for the selected employee'}, status=404)
         # Fetch the last created payslip for the employee
         try:
-            last_payslip = Salary.objects.filter(employee_id=employee_id, is_deleted=False).order_by('-date').first()
+            try:
+                last_payslip = Salary.objects.filter(employee_id=employee_id, company=current_company, is_deleted=False).order_by('-date').first()
+            except (ValueError, ValidationError):
+                last_payslip = None
             # If there's no payslip found for the employee, return an error response
             if not last_payslip:
                 return JsonResponse({'error': 'No payslip found for the selected employee'}, status=404)
@@ -730,9 +740,11 @@ def print_payslip(request,pk):
     return render(request, "payroll/print_payslip.html", context)
 
 
-def print_employee_payslip(request,pk): 
+@login_required
+@user_passes_test(has_employee_dashboard_permission, redirect_field_name=None)
+def print_employee_payslip(request,pk):
     salaries = Salary.objects.filter(is_deleted=False)
-    instance = Salary.objects.get(pk=pk,is_deleted=False)
+    instance = get_object_or_404(Salary, pk=pk, employee__user=request.user, is_deleted=False)
 
     current_company = instance.company  
     currency=current_company.country.currency
@@ -862,9 +874,11 @@ def generate_email_payslip_pdf(request, pk):
 
 
 
+@login_required
+@user_passes_test(has_employee_dashboard_permission, redirect_field_name=None)
 def generate_employee_payslip_pdf(request, pk=None):
     pk=request.GET.get('pk')
-    instance = Salary.objects.get(pk=pk,is_deleted=False)
+    instance = get_object_or_404(Salary, pk=pk, employee__user=request.user, is_deleted=False)
     employee = instance.employee    
     current_company = instance.company 
     currency=current_company.country.currency
