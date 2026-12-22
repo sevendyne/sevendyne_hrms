@@ -1440,7 +1440,7 @@ def edit_attendance_register(request, pk):
             for f in attendanceregister_formset:
                 is_attended = f.cleaned_data['is_attended'] 
                 employee_pk = f.cleaned_data['employee_pk'] 
-                employee = Employee.objects.get(pk=employee_pk) 
+                employee = Employee.objects.get(pk=employee_pk, company=company, is_deleted=False) 
                 is_fn = False 
                 is_an = False
                 if not AttendanceRegister.objects.filter(employee = employee,date = date,company=company).exists():
