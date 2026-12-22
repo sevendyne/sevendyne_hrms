@@ -29,7 +29,8 @@ AFTER {"alpha_client": {"groups": ["hrms_clients"], "hrms_is_enabled": true}, "b
 
 Only the rows above changed. No other rows in these tables.
 
-**Consequence to decide:** beta hid the holiday in the old global way. After migration it is visible again to beta. Hiding is now per company, so beta can hide it again through the new table. Decision pending; the migration does not preserve the old global hide.
+**Decided: admin holidays are visible by default.** The old `is_hide` flag had no company, so the migration cannot tell which company hid a holiday. Keeping the holiday hidden for every company would hide it from companies that never chose to hide it, and a hidden holiday drops out of employees' lists. So `employee.0005` clears the old global flags. Every company sees every admin holiday until it hides one for itself through the per-company table. Every company the old global flag hid it from sees it again: in the test, alpha and beta both. Beta can hide it again through the per-company table. The migration makes no other visible change. The migration is not reversible: it does not restore the old global flags.
+
 
 **Pending sign-up:** the user account is kept. It loses only the group, so it cannot reach HRMS pages. It still cannot log in (not enabled).
 
