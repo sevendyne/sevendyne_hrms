@@ -21,7 +21,7 @@ from django.db.utils import OperationalError
 from apps.main.decorators import company_required
 from apps.main.functions import generate_form_errors, has_admin_dashboard_permission, has_hrms_permission
 from apps.main.functions import generate_form_errors, get_a_id, get_auto_id, get_current_company, has_employee_dashboard_permission
-from apps.employee.models import AdminHoliday, AttendanceRegister, Employee, Holiday, Leave, LeaveType
+from apps.employee.models import AdminHoliday, AttendanceRegister, Employee, Holiday, Leave, LeaveType, visible_admin_holidays
 from apps.main.models import Company, CompanyAccess, EmailSetting, Portfolio, State
 from apps.main.forms import CompanyForm, EmailSettingForm, PortfolioForm
 from apps.payroll.models import PayrollItem, Salary, SalaryDynamicField, SalarySetting
@@ -344,7 +344,7 @@ def hrms_dashboard(request):
     today = datetime.date.today()  
     next_holiday = (
         list(Holiday.objects.filter(company=company, date__gte=today, is_deleted=False).order_by('date')) + 
-        list(AdminHoliday.objects.filter(is_hide=False, is_deleted=False, date__gte=today).order_by('date'))
+        list(visible_admin_holidays(company).filter(date__gte=today).order_by('date'))
     )
     next_holiday = sorted(next_holiday, key=lambda x: x.date)[0] if next_holiday else None
     
@@ -396,7 +396,7 @@ def employee_dashboard(request):
         today = datetime.date.today()
         upcoming_holidays = (
             list(Holiday.objects.filter(company=company, date__gte=today, is_deleted=False).order_by('date')) + 
-            list(AdminHoliday.objects.filter(is_hide=False, is_deleted=False, date__gte=today).order_by('date'))
+            list(visible_admin_holidays(company).filter(date__gte=today).order_by('date'))
         )
         upcoming_holidays = sorted(upcoming_holidays, key=lambda x: x.date)
         next_holiday = upcoming_holidays[0] if upcoming_holidays else None

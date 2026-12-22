@@ -204,3 +204,20 @@ class AdminHoliday(models.Model):
     
     def __str__(self):
         return self.name
+
+
+class AdminHolidayHidden(models.Model):
+    company = models.ForeignKey("main.Company", on_delete=models.CASCADE)
+    admin_holiday = models.ForeignKey(AdminHoliday, on_delete=models.CASCADE)
+
+    class Meta:
+        db_table = 'admin_holiday_hidden'
+        unique_together = ('company', 'admin_holiday')
+
+
+def visible_admin_holidays(company):
+    """Admin holidays a company has not hidden. Hiding is per company, not global."""
+    if company is None:
+        return AdminHoliday.objects.none()
+    hidden = AdminHolidayHidden.objects.filter(company=company).values('admin_holiday_id')
+    return AdminHoliday.objects.filter(is_deleted=False).exclude(pk__in=hidden)

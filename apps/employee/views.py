@@ -16,7 +16,7 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required, user_passes_test
 from apps.main.functions import generate_form_errors, get_a_id, get_auto_id, get_current_company, has_admin_dashboard_permission, has_employee_dashboard_permission, has_hrms_permission
 from apps.employee.forms import AdminHolidayForm, AttendanceDateForm, AttendanceRegisterForm, DepartmentForm, DesignationForm, EmployeeForm, EmployeeProfileForm, HolidayForm, LeaveForm, LeaveTypeForm
-from apps.employee.models import GENDER_CHOICES, AdminHoliday, AttendanceRegister, Department, Designation, Employee, Holiday, Leave, LeaveType
+from apps.employee.models import GENDER_CHOICES, AdminHoliday, AdminHolidayHidden, visible_admin_holidays, AttendanceRegister, Department, Designation, Employee, Holiday, Leave, LeaveType
 from django.contrib.auth.models import User, Group
 from django.core.paginator import Paginator
 from django.core.mail import EmailMessage
@@ -713,7 +713,7 @@ def employee(request, pk):
 @company_required
 def delete_employee(request,pk):
     current_company = get_current_company(request)
-    instance = get_object_or_404(Employee.objects.filter(pk=pk, company=current_company, is_deleted=False))        
+    instance = get_object_or_404(Employee.objects.filter(pk=pk, company=current_company, is_deleted=False))
     if (Leave.objects.filter(employee=instance)).exists():
         is_ok = False
     elif (AttendanceRegister.objects.filter(employee=instance)).exists():
@@ -1582,7 +1582,7 @@ def create_holiday(request):
 def holidays(request):
     current_company = get_current_company(request)
     holidays = Holiday.objects.filter(company=current_company,is_deleted=False).order_by('date')
-    admin_holidays = AdminHoliday.objects.filter(is_deleted=False,is_hide=False).order_by('date')
+    admin_holidays = visible_admin_holidays(current_company).order_by('date')
     paginator = Paginator(holidays,1000000000000)
     page_number = request.GET.get('page')
     holidays = paginator.get_page(page_number)
@@ -1601,7 +1601,7 @@ def employee_holidays(request):
     employee = get_object_or_404(Employee, user=request.user)
     company = employee.company
     holidays = Holiday.objects.filter(company=company,is_deleted=False).order_by('date')
-    admin_holidays = AdminHoliday.objects.filter(is_deleted=False,is_hide=False).order_by('date')
+    admin_holidays = visible_admin_holidays(company).order_by('date')
     paginator = Paginator(holidays,1000000000000)
     page_number = request.GET.get('page')
     holidays = paginator.get_page(page_number)
@@ -1737,7 +1737,7 @@ def create_admin_holiday(request):
 @login_required
 @user_passes_test(has_admin_dashboard_permission, redirect_field_name=None)
 def admin_holidays(request):
-    holidays = AdminHoliday.objects.filter(is_deleted=False,is_hide=False).order_by('date')
+    holidays = AdminHoliday.objects.filter(is_deleted=False).order_by('date')
     paginator = Paginator(holidays,1000000000000)
     page_number = request.GET.get('page')
     holidays = paginator.get_page(page_number)
@@ -1813,9 +1813,12 @@ def delete_admin_holiday(request,pk):
 
 @login_required
 @user_passes_test(has_hrms_permission, redirect_field_name=None)
+@company_required
 def hide_admin_holiday(request,pk):
-    instance = get_object_or_404(AdminHoliday.objects.filter(pk=pk,is_deleted=False,is_hide=False))    
-    AdminHoliday.objects.filter(pk=pk).update(is_hide=True)
+    current_company = get_current_company(request)
+    instance = get_object_or_404(AdminHoliday.objects.filter(pk=pk, is_deleted=False))
+    # Hide for this company only. The shared AdminHoliday row is left untouched.
+    AdminHolidayHidden.objects.get_or_create(company=current_company, admin_holiday=instance)
     response_data = {
         "status" : "true",   
         "title": "Successfully Hidden",
