@@ -100,9 +100,9 @@ spare.refresh_from_db()
 line("T6 beta_client delete_employee POST(alpha spare)", r, f"is_deleted={spare.is_deleted} company_now={'beta' if spare.company_id==beta.pk else ('alpha' if spare.company_id==alpha.pk else 'other')}")
 
 # T7 beta client hides a shared holiday (global row)
-r = bcli.get(u_hide)
+r = bcli.post(u_hide)
 holiday.refresh_from_db()
-line("T7 beta_client hide_admin_holiday GET", r, f"is_hide={holiday.is_hide}")
+line("T7 beta_client hide_admin_holiday POST", r, f"is_hide={holiday.is_hide}")
 
 # T8 anonymous public self-registration with a new username
 anon2 = client_for()

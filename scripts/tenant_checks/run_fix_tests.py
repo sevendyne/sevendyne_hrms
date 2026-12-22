@@ -86,7 +86,7 @@ r = bcli.get(url("delete_employee", pk=str(spare.pk)))
 check("N6b delete_employee GET refused (POST only)", r.status_code == 405, f"status={r.status_code}")
 
 # Holiday: beta hides the shared holiday for itself. Alpha must still see it.
-r = bcli.get(url("hide_admin_holiday", pk=str(holiday.pk)))
+r = bcli.post(url("hide_admin_holiday", pk=str(holiday.pk)))
 holiday.refresh_from_db()
 alpha_cli = client_for("alpha_client")
 hr = alpha_cli.get(url("holidays"))
@@ -223,7 +223,7 @@ check("P10 migration removes hrms_clients from pending clients only", "hrms_clie
 # ---- positive control: company A hides a holiday for A only; B's view unaffected ----
 import datetime
 h2 = AdminHoliday.objects.create(name="Synthetic Holiday A-only", date=datetime.date(2027, 1, 14))
-r_a = client_for("alpha_client").get(url("hide_admin_holiday", pk=str(h2.pk)))
+r_a = client_for("alpha_client").post(url("hide_admin_holiday", pk=str(h2.pk)))
 a_txt = client_for("alpha_client").get(url("holidays")).content.decode(errors="ignore")
 b_txt = client_for("beta_client").get(url("holidays")).content.decode(errors="ignore")
 check("P11 A hides holiday for A: A's list excludes it, B's list still shows it",
@@ -232,6 +232,12 @@ check("P11 A hides holiday for A: A's list excludes it, B's list still shows it"
 check("P11b shared AdminHoliday row unchanged by A's hide", AdminHoliday.objects.get(pk=h2.pk).is_hide is False)
 check("P11c HRMS client page still shows the Hide link for other holidays",
       url("hide_admin_holiday", pk=str(holiday.pk)) in a_txt, f"link_present={url('hide_admin_holiday', pk=str(holiday.pk)) in a_txt}")
+
+from apps.employee.models import AdminHolidayHidden
+r_get = client_for("alpha_client").get(url("hide_admin_holiday", pk=str(holiday.pk)))
+check("P12 GET hide_admin_holiday refused (405) and records nothing",
+      r_get.status_code == 405 and not AdminHolidayHidden.objects.filter(company=alpha, admin_holiday=holiday).exists(),
+      f"status={r_get.status_code}")
 
 passed = sum(1 for _, ok in results if ok)
 print(f"SUMMARY | {passed}/{len(results)} passed")

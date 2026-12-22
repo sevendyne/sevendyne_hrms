@@ -1811,6 +1811,7 @@ def delete_admin_holiday(request,pk):
     }
     return HttpResponse(json.dumps(response_data), content_type='application/json')
 
+@require_POST
 @login_required
 @user_passes_test(has_hrms_permission, redirect_field_name=None)
 @company_required
